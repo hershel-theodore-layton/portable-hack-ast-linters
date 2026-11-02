@@ -342,13 +342,21 @@ function unused_variable_linter(
               Pha\node_get_code($script, $get_binop_rhs($$)),
               shape('trivia' => Pha\RetainTrivia::LEADING),
             ))
-            : Pha\patches($script, Pha\patch_node(
-              $a['var'],
-              Pha\token_get_text($script, $a['var'])
-                |> Str\strip_prefix($$, '$')
-                |> '$_'.$$,
-              shape('trivia' => Pha\RetainTrivia::BOTH),
-            )),
+            : (
+                // Best effort: also decline matches in comments and strings.
+                Str\contains(
+                  Pha\node_get_code($script, Pha\SCRIPT_NODE),
+                  '$_'.Str\strip_prefix($a['var_name'], '$'),
+                )
+                  ? null
+                  : Pha\patches($script, Pha\patch_node(
+                    $a['var'],
+                    Pha\token_get_text($script, $a['var'])
+                      |> Str\strip_prefix($$, '$')
+                      |> '$_'.$$,
+                    shape('trivia' => Pha\RetainTrivia::BOTH),
+                  ))
+              ),
       ),
     );
 }

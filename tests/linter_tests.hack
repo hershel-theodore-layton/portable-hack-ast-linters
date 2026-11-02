@@ -182,6 +182,47 @@ async function linter_fixtures_async(
       );
     }
   }
+  $chain = $chain->testWith2Params(
+    'Unused variable rename collisions',
+    () ==> vec[
+      tuple('function f(): int { $_x = 1; $x = 2; return $_x; }', false),
+      tuple('function f(int $x, int $_x): int { return $_x; }', false),
+      tuple('function f(int $x): void {} function g(int $_x): void {}', false),
+      tuple('function f(): void { $x = 1; $_ = () ==> $_x; }', false),
+      tuple('function f(): void { $x = 1; /* $_x */ }', false),
+      tuple('function f(): void { $x = 1; echo \'$_x\'; }', false),
+      tuple('function f(int $x, int $_xyz): int { return $_xyz; }', false),
+      tuple('function f(): void { $x = 1; }', true),
+      tuple('function f(int $x): void {}', true),
+    ],
+    ($code, $has_patch) ==> {
+      list($script, $_) = Pha\parse($code, Pha\create_context());
+      $si = Pha\create_syntax_kind_index($script);
+      $ti = Pha\create_token_kind_index($script);
+      $errors = PhaLinters\unused_variable_linter(
+        $script,
+        $si,
+        $ti,
+        Pha\create_name_resolver_v2($script, $si, $ti),
+        Pha\create_pragma_map($script, $si),
+      );
+      invariant(
+        C\count($errors) === 1,
+        'The unused variable must still be reported.',
+      );
+      $patch = $errors[0]->getPatches();
+      invariant(
+        ($patch is nonnull) === $has_patch,
+        'Unexpected autofix availability.',
+      );
+      if ($patch is nonnull) {
+        invariant(
+          Pha\patches_apply($patch) === Str\replace($code, '$x', '$_x'),
+          'The safe rename must preserve the rest of the source.',
+        );
+      }
+    },
+  );
   $chain = $chain->test('Disallowed symbol configuration and advice', ()[] ==> {
     list($script, $_) = Pha\parse(
       'namespace Legacy; use type HTL\\Pragma\\Pragmas; '.
@@ -193,7 +234,8 @@ async function linter_fixtures_async(
     );
     $syntax_index = Pha\create_syntax_kind_index($script);
     $token_index = Pha\create_token_kind_index($script);
-    $resolver = Pha\create_name_resolver_v2($script, $syntax_index, $token_index);
+    $resolver =
+      Pha\create_name_resolver_v2($script, $syntax_index, $token_index);
     $pragma_map = Pha\create_pragma_map($script, $syntax_index);
     $configurations = vec[
       tuple(PhaLinters\merge_disallowed_entities(), vec[]),
@@ -269,7 +311,8 @@ async function linter_fixtures_async(
     );
     $syntax_index = Pha\create_syntax_kind_index($script);
     $token_index = Pha\create_token_kind_index($script);
-    $resolver = Pha\create_name_resolver_v2($script, $syntax_index, $token_index);
+    $resolver =
+      Pha\create_name_resolver_v2($script, $syntax_index, $token_index);
     $pragma_map = Pha\create_pragma_map($script, $syntax_index);
     $preset = PhaLinters\disallowed_entities_preset_prefer_hsl();
     $preset_linter =
