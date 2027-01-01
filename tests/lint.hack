@@ -11,18 +11,13 @@
 
 namespace HTL\PhaLinters\Tests;
 
-use namespace HH;
 use namespace HH\Lib\{File, IO, Str, Vec};
 use namespace HTL\{Pha, PhaLinters};
 use type HTL\Pragma\Pragmas;
 use function HTL\Pragma\pragma;
 use function glob, realpath;
 
-<<file:
-  Pragmas(
-    vec['PhaLinters', 'fixme:autoload_your_code'],
-    vec['PhaLinters', 'fixme:license_header'],
-  )>>
+<<file: Pragmas(vec['PhaLinters', 'fixme:license_header'])>>
 
 type TLinter = (function(
   Pha\Script,
@@ -36,13 +31,6 @@ type TLinter = (function(
 // For the best performance results, run this in a web-server in repo-auth mode.
 <<__EntryPoint>>
 async function lint_async()[defaults]: Awaitable<void> {
-  $autoloader = __DIR__.'/../vendor/autoload.hack';
-  if (HH\could_include($autoloader)) {
-    require_once $autoloader;
-    // Abuse the poor typing of array_reduce to invoke a dynamic callable without hh_client noticing
-    \array_reduce(vec[null], HH\dynamic_fun('Facebook\AutoloadMap\initialize'));
-  }
-
   exit(await lint_sources_async() ? 0 : 1);
 }
 

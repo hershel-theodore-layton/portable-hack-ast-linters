@@ -476,8 +476,7 @@ function assert_linter_fixture(
   );
   $expected = C\onlyx($expected_errors);
   $err_cnt = Str\to_int($expected['err_cnt']) as nonnull;
-  $should_be_a_noop =
-    $linter_name === 'no_elseif_linter' && \HHVM_VERSION_ID >= 415800;
+  $should_be_a_noop = $linter_name === 'no_elseif_linter';
   if ($should_be_a_noop) {
     $err_cnt = 0;
   }
