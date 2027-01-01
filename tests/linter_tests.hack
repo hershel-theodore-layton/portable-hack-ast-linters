@@ -476,10 +476,6 @@ function assert_linter_fixture(
   );
   $expected = C\onlyx($expected_errors);
   $err_cnt = Str\to_int($expected['err_cnt']) as nonnull;
-  $should_be_a_noop = $linter_name === 'no_elseif_linter';
-  if ($should_be_a_noop) {
-    $err_cnt = 0;
-  }
 
   $lint_errors =
     $linter($script, $syntax_index, $token_index, $resolver, $pragma_map);
@@ -504,7 +500,7 @@ function assert_linter_fixture(
       |> Pha\patches_apply($$)
     : Pha\node_get_code($script, Pha\SCRIPT_NODE);
   invariant(
-    Str\contains($autofix, $autofixed) || $should_be_a_noop,
+    Str\contains($autofix, $autofixed),
     "The autofix for %s was not found in the autofix file.\n%s",
     $linter_name,
     $autofixed,
